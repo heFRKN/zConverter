@@ -11,6 +11,10 @@ class Settings:
     parallel: int = 2
     accepted_terms: int = 0
     language: str = ""  # "" = follow Windows
+    convert_beside: bool = False  # save converted files next to the source
+    convert_parallel: int = 2
+    gpu: bool = False  # encode video on the graphics card
+    keep_date: bool = False  # converted files keep the source's date
 
     @property
     def _file(self):

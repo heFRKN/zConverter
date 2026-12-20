@@ -1,8 +1,9 @@
-from PySide6.QtCore import QEasingCurve, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy,
+from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
 
+from ..i18n import upper
 from . import icons, theme
 
 
@@ -350,15 +351,83 @@ def icon_button(name: str, tip: str, color: str = theme.TEXT_2) -> QPushButton:
     return b
 
 
+def link_button(text: str, action) -> QPushButton:
+    """Plain text button."""
+    b = QPushButton(text)
+    b.setObjectName("Link")
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    b.clicked.connect(lambda: action())
+    return b
+
+
 def field(title: str, widget: QWidget) -> QWidget:
     """Small caption above a control."""
     w = QWidget()
     lay = QVBoxLayout(w)
     lay.setContentsMargins(0, 0, 0, 0)
     lay.setSpacing(6)
-    lay.addWidget(label(title.upper(), "Section"))
+    lay.addWidget(label(upper(title), "Section"))
     lay.addWidget(widget)
     return w
+
+
+class FlowLayout(QLayout):
+    """Left to right, wrapping to a new line when the width runs out. Hidden widgets take no room."""
+
+    def __init__(self, parent=None, gap: int = 14, line_gap: int = 14):
+        super().__init__(parent)
+        self._items = []
+        self._gap, self._line_gap = gap, line_gap
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, width):
+        return self._arrange(QRect(0, 0, width, 0), move=False)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._arrange(rect, move=True)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = QSize()
+        for item in self._items:
+            if not item.isEmpty():
+                size = size.expandedTo(item.minimumSize())
+        return size
+
+    def _arrange(self, rect: QRect, move: bool) -> int:
+        x, y, line = rect.x(), rect.y(), 0
+        for item in self._items:
+            if item.isEmpty():
+                continue
+            hint = item.sizeHint()
+            if line and x + hint.width() > rect.right() + 1:
+                x, y, line = rect.x(), y + line + self._line_gap, 0
+            if move:
+                item.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + self._gap
+            line = max(line, hint.height())
+        return y + line - rect.y()
 
 
 def hbox(*items, spacing: int = 10, margins=(0, 0, 0, 0), stretch=()) -> QHBoxLayout:

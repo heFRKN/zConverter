@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 28 October 2026 · [Türkçe (KVKK Aydınlatma Metni)](#gizlilik-politikası-ve-kvkk-aydınlatma-metni)
+Last updated: 20 December 2026 · [Türkçe (KVKK Aydınlatma Metni)](#gizlilik-politikası-ve-kvkk-aydınlatma-metni)
 
 ## In short
 
@@ -16,12 +16,12 @@ The app runs entirely on your device and sends nothing to the author, so the aut
 
 | Data | Location | Purpose |
 |---|---|---|
-| Settings: save folder, language, Firefox session preference, parallel downloads, accepted terms version | `%APPDATA%\zConverter\settings.json` | Remember your preferences |
+| Settings: save folder, language, Firefox session preference, parallel downloads, converter preferences, accepted terms version | `%APPDATA%\zConverter\settings.json` | Remember your preferences |
 | Sessions of platforms you signed in to (session cookies, encrypted with Windows DPAPI) | `%APPDATA%\zConverter\sessions` | Download content that requires signing in |
 | yt-dlp cache (no personal data) | `%APPDATA%\zConverter\cache` | Faster downloads |
-| Files you download | The folder you choose | Your request |
+| Files you download or convert | The folder you choose | Your request |
 
-No history, search log or other logs are kept. Delete `%APPDATA%\zConverter` to remove everything.
+Files you convert are processed on this computer only and never uploaded; temporary files are deleted when the conversion ends. No history, search log or other logs are kept. Delete `%APPDATA%\zConverter` to remove everything.
 
 ## 3. Network connections
 
@@ -52,7 +52,7 @@ This policy may change; the current version is always in the repository and in t
 
 # Gizlilik Politikası ve KVKK Aydınlatma Metni
 
-Son güncelleme: 28 Ekim 2026 · [English](#privacy-policy)
+Son güncelleme: 20 Aralık 2026 · [English](#privacy-policy)
 
 ## Kısaca
 
@@ -70,12 +70,12 @@ Uygulamayı kullanarak başkalarına ait kişisel verileri (ör. profil fotoğra
 
 | Veri | Konum | Amaç |
 |---|---|---|
-| Ayarlar: kayıt klasörü, dil, Firefox oturumu tercihi, eşzamanlı indirme sayısı, kabul edilen koşul sürümü | `%APPDATA%\zConverter\settings.json` | Tercihlerini hatırlamak |
+| Ayarlar: kayıt klasörü, dil, Firefox oturumu tercihi, eşzamanlı indirme sayısı, dönüştürme tercihleri, kabul edilen koşul sürümü | `%APPDATA%\zConverter\settings.json` | Tercihlerini hatırlamak |
 | Hesap oturumları (yalnızca giriş yaptığın platformlar için oturum çerezleri, DPAPI ile şifreli) | `%APPDATA%\zConverter\sessions` | Giriş isteyen içerikleri indirebilmek |
 | yt-dlp önbelleği (kişisel veri içermez, platform çözümleme verileri) | `%APPDATA%\zConverter\cache` | Daha hızlı indirme |
-| İndirdiğin dosyalar | Seçtiğin klasör | Senin isteğin |
+| İndirdiğin ya da dönüştürdüğün dosyalar | Seçtiğin klasör | Senin isteğin |
 
-Uygulama geçmiş, arama kaydı veya log **tutmaz**. Her şeyi silmek için `%APPDATA%\zConverter` klasörünü silmen yeterli.
+Dönüştürdüğün dosyalar yalnızca bu bilgisayarda işlenir, hiçbir yere yüklenmez; geçici dosyalar iş bitince silinir. Uygulama geçmiş, arama kaydı veya log **tutmaz**. Her şeyi silmek için `%APPDATA%\zConverter` klasörünü silmen yeterli.
 
 ## 3. Ağ bağlantıları
 

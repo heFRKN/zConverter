@@ -10,8 +10,9 @@ from .. import AUTHOR, __version__
 from ..core.platforms import detect
 from ..core.settings import Settings
 from . import icons, theme
+from .convert_page import ConvertPage
 from .download_page import DownloadPage
-from .jobs import JobManager
+from .jobs import ConvertJob, JobManager
 from .legal_page import LegalPage
 from .profile_page import ProfilePage
 from .settings_page import SettingsPage
@@ -88,6 +89,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1040, 720)
         self.setAcceptDrops(True)
         self.manager = JobManager(settings.parallel)
+        self.convert_manager = JobManager(settings.convert_parallel, ConvertJob)
 
         bg = Backdrop()
         self.setCentralWidget(bg)
@@ -109,10 +111,12 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget()
         self.download_page = DownloadPage(settings, self.manager)
+        self.convert_page = ConvertPage(settings, self.convert_manager)
         pages = [
             ("download", t("İndir"), self.download_page),
+            ("convert", t("Dönüştür"), self.convert_page),
             ("user", t("Profil görselleri"), ProfilePage(settings)),
-            ("sliders", t("Ayarlar"), SettingsPage(settings, self.manager)),
+            ("sliders", t("Ayarlar"), SettingsPage(settings, self.manager, self.convert_manager)),
             ("shield", t("Yasal"), LegalPage()),
         ]
         self.group = QButtonGroup(self)
@@ -158,13 +162,22 @@ class MainWindow(QMainWindow):
         super().showEvent(e)
         _dark_title_bar(int(self.winId()))
 
-    # drop a link anywhere to start
+    def closeEvent(self, e):
+        self.convert_manager.cancel_all()  # otherwise ffmpeg would keep working with no window
+        super().closeEvent(e)
+
+    # drop a link or files anywhere to start
     def dragEnterEvent(self, e):
         if e.mimeData().hasText() or e.mimeData().hasUrls():
             e.acceptProposedAction()
 
     def dropEvent(self, e):
         md = e.mimeData()
+        if paths := [u.toLocalFile() for u in md.urls() if u.isLocalFile()]:
+            self.group.button(1).setChecked(True)
+            self._go(1)
+            self.convert_page.add_files(paths)
+            return
         text = md.urls()[0].toString() if md.hasUrls() else md.text()
         if detect(text):
             self.group.button(0).setChecked(True)

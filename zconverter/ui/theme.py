@@ -50,7 +50,7 @@ QLabel#Time {{ color: {TEXT}; font-size: 12px; font-weight: 600; }}
 
 QFrame#Sidebar {{ background: {SIDEBAR}; border-right: 1px solid {BORDER}; }}
 
-QLineEdit, QSpinBox {{
+QLineEdit, QAbstractSpinBox {{
     background: {SURFACE_2};
     border: 1px solid {BORDER};
     border-radius: 8px;
@@ -58,11 +58,11 @@ QLineEdit, QSpinBox {{
     min-height: 34px;
     selection-background-color: {ACCENT};
 }}
-QLineEdit:hover, QSpinBox:hover {{ border-color: #3A373B; }}
-QLineEdit:focus, QSpinBox:focus {{ border-color: {ACCENT}; }}
-QLineEdit:disabled, QSpinBox:disabled {{ color: {TEXT_3}; background: {SURFACE}; }}
+QLineEdit:hover, QAbstractSpinBox:hover {{ border-color: #3A373B; }}
+QLineEdit:focus, QAbstractSpinBox:focus {{ border-color: {ACCENT}; }}
+QLineEdit:disabled, QAbstractSpinBox:disabled {{ color: {TEXT_3}; background: {SURFACE}; }}
 QLineEdit#Hero {{ min-height: 42px; font-size: 14px; padding-left: 14px; }}
-QSpinBox::up-button, QSpinBox::down-button {{ width: 0; border: none; }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ width: 0; border: none; }}
 
 QComboBox {{
     background: {SURFACE_2};

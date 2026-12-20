@@ -1,9 +1,5 @@
-import os
-import subprocess
-from pathlib import Path
-
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QGuiApplication, QPixmap
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtGui import QGuiApplication, QPixmap
 from PySide6.QtWidgets import (QComboBox, QLineEdit, QPushButton, QScrollArea, QVBoxLayout,
                                QWidget)
 
@@ -14,14 +10,14 @@ from ..core.media import format_time
 from ..core.net import session
 from ..core.platforms import PLATFORMS, detect, normalize_url
 from ..core.settings import Settings
-from ..i18n import t
+from ..i18n import t, upper
 from . import icons, theme
-from .jobs import Job, JobManager, run_async
+from .jobs import JobManager, run_async
 from .location import SaveLocation, open_folder
 from .login_dialog import sign_in
+from .queue import JobQueue, JobRow
 from .trim_editor import TrimEditor
-from .widgets import (Badge, Card, ElidedLabel, ProgressLine, Segmented, Thumb, Toggle, field, hbox,
-                      icon_button, label)
+from .widgets import Card, ProgressLine, Segmented, Thumb, Toggle, field, hbox, label
 
 SUPPORTED = "YouTube · Spotify · SoundCloud · Instagram · TikTok · X · Reddit · Threads · Facebook"
 
@@ -30,117 +26,11 @@ def _looks_like_list(url: str) -> bool:
     return any(k in url for k in ("list=", "/playlist", "/sets/", "/album/"))
 
 
-class JobRow(Card):
-    def __init__(self, job: Job, page: "DownloadPage"):
-        super().__init__(radius=10, padding=12)
-        self.job = job
-        self.page = page
-        self.paths: list[str] = []
-        p = detect(job.req.url)
-
-        self.title = ElidedLabel(job.req.url)
-        self.title.setStyleSheet("font-weight: 600;")
-        self.status = ElidedLabel(t("Sırada"), middle=True)
-        self.status.setObjectName("Caption")
-        self.bar = ProgressLine()
-
-        self.btn_auth = QPushButton(" " + t("Giriş yap"))
-        self.btn_auth.setIcon(icons.icon("key", theme.TEXT_2))
-        self.btn_auth.setIconSize(QSize(15, 15))
-        self.btn_auth.setMinimumHeight(30)
-        self.btn_open = icon_button("folder", t("Klasörde göster"))
-        self.btn_retry = icon_button("retry", t("Tekrar dene"))
-        self.btn_x = icon_button("x", t("İptal et"))
-        for b in (self.btn_auth, self.btn_open, self.btn_retry):
-            b.hide()
-        self.btn_auth.clicked.connect(self._auth)
-        self.btn_open.clicked.connect(self._open)
-        self.btn_retry.clicked.connect(lambda: page.retry(self))
-        self.btn_x.clicked.connect(self._x)
-
-        mid = QVBoxLayout()
-        mid.setSpacing(4)
-        mid.addWidget(self.title)
-        mid.addWidget(self.status)
-        mid.addSpacing(3)
-        mid.addWidget(self.bar)
-        r = job.req
-        kind = t("Ses") if r.mode == "audio" else t("Video")
-        extra = ""
-        if r.trimming:
-            extra = f" · {format_time(r.start or 0)}–{format_time(r.end) if r.end is not None else t('son')}"
-        meta = label(f"{kind} · {r.fmt.upper()}{extra}", "Caption")
-        self.layout().addLayout(hbox(Badge(p.badge if p else "?"), 4, mid, 14, meta, self.btn_auth,
-                                     self.btn_retry, self.btn_open, self.btn_x, spacing=8, stretch=(mid,)))
-
-        job.title.connect(self.title.setText)
-        job.status.connect(self._status)
-        job.progress.connect(self._progress)
-        job.done.connect(self._done)
-        job.failed.connect(self._failed)
-        job.cancelled.connect(self._cancelled)
-
-    def _status(self, text):
-        self.status.setText(text)
-        self.bar.set_value(None)
-
-    def _progress(self, value, text):
-        self.status.setText(text)
-        self.bar.set_value(value)
-
-    def _finished(self):
-        self.btn_x.setToolTip(t("Listeden kaldır"))
-
-    def _done(self, paths):
-        self.paths = paths
-        n = len(paths)
-        self.status.setText(t("Tamamlandı · {n} dosya", n=n) if n > 1 else t("Tamamlandı") + " · " + str(Path(paths[0])))
-        self.bar.set_value(1.0)
-        self.btn_open.show()
-        self._finished()
-
-    def _failed(self, msg, login):
-        self.status.setText(msg)
-        self.status.setToolTip(msg)
-        self.status.setStyleSheet(f"color: {theme.ERROR};")
-        self.bar.set_value(1.0, error=True)
-        self.btn_retry.show()
-        self.btn_auth.setVisible(login)
-        self._finished()
-
-    def _cancelled(self):
-        self.status.setText(t("İptal edildi"))
-        self.bar.set_value(0)
-        self.btn_retry.show()
-        self._finished()
-
-    def _auth(self):
-        p = detect(self.job.req.url)
-        if p and sign_in(self, p.key, self.page.settings):
-            self.page.retry(self, with_session=True)
-
-    def _open(self):
-        if not self.paths:
-            return
-        target = self.paths[0]
-        if os.path.exists(target):
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(target)])
-        else:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(target).parent)))
-
-    def _x(self):
-        if self.job.state in ("queued", "running"):
-            self.job.cancel()
-        else:
-            self.page.remove(self)
-
-
 class DownloadPage(QWidget):
     def __init__(self, settings: Settings, manager: JobManager):
         super().__init__()
         self.settings = settings
         self.manager = manager
-        self.rows: list[JobRow] = []
         self.info: probe.MediaInfo | None = None
         self._probe_gen = 0
         self._forced_audio = False
@@ -236,7 +126,7 @@ class DownloadPage(QWidget):
         tb = QVBoxLayout(self.trim_box)
         tb.setContentsMargins(0, 4, 0, 0)
         tb.setSpacing(10)
-        tb.addLayout(hbox(label(t("Kırp").upper(), "Section"),
+        tb.addLayout(hbox(label(upper(t("Kırp")), "Section"),
                           label(t("Tutamakları sürükle ya da zamanı yaz. Seçili aralık indirilir."), "Caption"),
                           None, spacing=10))
         self.editor = TrimEditor()
@@ -253,27 +143,13 @@ class DownloadPage(QWidget):
 
         # ---------------- queue
         root.addSpacing(20)
-        clear = QPushButton(t("Bitenleri temizle"))
-        clear.setObjectName("Link")
-        clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        clear.clicked.connect(self._clear_finished)
-        open_dir = QPushButton(t("Klasörü aç"))
-        open_dir.setObjectName("Link")
-        open_dir.setCursor(Qt.CursorShape.PointingHandCursor)
-        open_dir.clicked.connect(self._open_output)
-        root.addLayout(hbox(label(t("Kuyruk").upper(), "Section"), None, open_dir, 14, clear))
-        root.addSpacing(6)
-        self.list_lay = QVBoxLayout()
-        self.list_lay.setSpacing(6)
-        self.empty = label(t("Henüz bir şey yok. İndirdiklerin burada görünecek."), "Caption")
-        self.empty.setMinimumHeight(48)
-        self.list_lay.addWidget(self.empty)
-        root.addLayout(self.list_lay)
+        self.queue = JobQueue(manager, self._describe, t("Henüz bir şey yok. İndirdiklerin burada görünecek."),
+                              lambda: open_folder(settings.output_dir), self._sign_in_row)
+        root.addWidget(self.queue)
         root.addStretch(1)
 
         self._timer = QTimer(self, singleShot=True, interval=500)
         self._timer.timeout.connect(self._probe_now)
-        manager.added.connect(self._add_row)
         self._on_mode(0)
 
     # ------------------------------------------------------------ link → preview
@@ -430,29 +306,16 @@ class DownloadPage(QWidget):
         self.editor.stop()
         self.url.clear()
 
-    def _add_row(self, job: Job):
-        self.empty.hide()
-        row = JobRow(job, self)
-        self.rows.insert(0, row)
-        self.list_lay.insertWidget(0, row)
+    @staticmethod
+    def _describe(req: dl.Request) -> tuple[str, str, str]:
+        p = detect(req.url)
+        meta = f"{t('Ses') if req.mode == 'audio' else t('Video')} · {req.fmt.upper()}"
+        if req.trimming:
+            meta += f" · {format_time(req.start or 0)}–{format_time(req.end) if req.end is not None else t('son')}"
+        return p.badge if p else "?", req.url, meta
 
-    def retry(self, row: JobRow, with_session: bool = False):
-        req = row.job.req
-        if with_session:
-            req.cookies_browser = self.settings.cookies_browser
-        self.remove(row)
-        self.manager.submit(req)
-
-    def remove(self, row: JobRow):
-        if row in self.rows:
-            self.rows.remove(row)
-        row.setParent(None)
-        row.deleteLater()
-        self.empty.setVisible(not self.rows)
-
-    def _clear_finished(self):
-        for row in [r for r in self.rows if r.job.state in ("done", "cancelled", "failed")]:
-            self.remove(row)
-
-    def _open_output(self):
-        open_folder(self.settings.output_dir)
+    def _sign_in_row(self, row: JobRow):
+        p = detect(row.job.req.url)
+        if p and sign_in(row, p.key, self.settings):
+            row.job.req.cookies_browser = self.settings.cookies_browser
+            self.queue.retry(row)

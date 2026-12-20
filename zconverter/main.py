@@ -46,6 +46,31 @@ def build_app(argv) -> QApplication:
     return app
 
 
+def _try_converting() -> str:
+    """A picture to every image format, the last one a video, and that to a GIF."""
+    import tempfile
+    from pathlib import Path
+
+    from PIL import Image
+
+    from .core import images
+    from .core.convert import Converter, ConvertRequest, Options
+
+    made = []
+    with tempfile.TemporaryDirectory() as tmp:
+        src = str(Path(tmp) / "test.png")
+        Image.new("RGB", (320, 240), "crimson").save(src)
+
+        def convert(path, target, **options):
+            made.append(Path(Converter(ConvertRequest([path], target, Options(**options), tmp), lambda *a: None).run()[0]))
+            return str(made[-1])
+
+        for fmt in images.FORMATS:
+            video = convert(src, "image", fmt=fmt, seconds=1, watermark="zC")
+        convert(video, "anim", fmt="gif")
+        return " ".join(p.suffix for p in made)
+
+
 def _selftest(app) -> int:
     """`zConverter.exe --selftest`: checks the bundled pieces work, writes selftest.txt in the app folder."""
     from PySide6.QtCore import QTimer
@@ -65,6 +90,10 @@ def _selftest(app) -> int:
         lines.append(f"tiktok ok: {info.duration}s, frame {len(probe.frame(info.video, 3))} bytes")
     except Exception as e:
         lines.append(f"tiktok FAILED: {e}")
+    try:
+        lines.append("convert ok: " + _try_converting())
+    except Exception as e:
+        lines.append(f"convert FAILED: {e}")
     dlg = LoginDialog("reddit")
     dlg.show()
 

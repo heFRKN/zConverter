@@ -1,6 +1,8 @@
 """Capture README screenshots: python tools/screenshot.py <out_dir>"""
 
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
@@ -14,6 +16,7 @@ set_language(sys.argv[2] if len(sys.argv) > 2 else "en")  # before any UI module
 
 from zconverter.core import profiles  # noqa: E402
 from zconverter.core.downloader import Request  # noqa: E402
+from zconverter.core.paths import ffmpeg_exe  # noqa: E402
 from zconverter.core.settings import Settings  # noqa: E402
 from zconverter.main import build_app  # noqa: E402
 from zconverter.ui.jobs import Job  # noqa: E402
@@ -30,6 +33,18 @@ def main():
     win.resize(1200, 900)
     win.show()
 
+    demo_dir = tempfile.TemporaryDirectory()
+
+    def with_demo_files(convert_page):
+        video = Path(demo_dir.name) / "Holiday.mp4"
+        ff = [ffmpeg_exe(), "-y", "-loglevel", "error"]
+        subprocess.run([*ff, "-f", "lavfi", "-i", "gradients=s=1280x720:d=8:c0=0x990033:c1=0x1b2a4a:speed=0.03", "-f",
+                        "lavfi", "-i", "sine=220:d=8", "-pix_fmt", "yuv420p", str(video)], check=True)
+        subprocess.run([*ff, "-i", str(video), "-vn", str(video.with_name("Interview.wav"))], check=True)
+        subprocess.run([*ff, "-i", str(video), "-frames:v", "1", str(video.with_name("Photo.jpg"))], check=True)
+        convert_page.add_files([demo_dir.name])
+        convert_page.panels["video"]._toggle()
+
     page = win.download_page
     demo = [
         ("https://open.spotify.com/track/x", "audio", "mp3", "Rick Astley - Never Gonna Give You Up", "done"),
@@ -37,7 +52,7 @@ def main():
     ]
     for url, mode, fmt, title, state in demo:
         job = Job(Request(url, mode=mode, fmt=fmt))
-        page._add_row(job)
+        page.queue.add(job)
         job.title.emit(title)
         if state == "done":
             job.state = "done"
@@ -58,6 +73,13 @@ def main():
         win.grab().save(str(out / "download.png"))
         win.group.button(1).setChecked(True)
         win._go(1)
+        with_demo_files(win.convert_page)
+        QTimer.singleShot(3000, shot_convert)
+
+    def shot_convert():
+        win.grab().save(str(out / "convert.png"))
+        win.group.button(2).setChecked(True)
+        win._go(2)
         prof_page = win.stack.currentWidget()
         prof_page.handle.setText("NASA")
         prof_page._fetched(profiles.fetch("NASA", "youtube"))
@@ -69,14 +91,14 @@ def main():
 
     def shot_profile():
         win.grab().save(str(out / "profile.png"))
-        win.group.button(2).setChecked(True)
-        win._go(2)
+        win.group.button(3).setChecked(True)
+        win._go(3)
         QTimer.singleShot(600, shot_rest)
 
     def shot_rest():
         win.grab().save(str(out / "settings.png"))
-        win.group.button(3).setChecked(True)
-        win._go(3)
+        win.group.button(4).setChecked(True)
+        win._go(4)
         QTimer.singleShot(600, lambda: (win.grab().save(str(out / "legal.png")), app.quit()))
 
     QTimer.singleShot(7000, select_range)

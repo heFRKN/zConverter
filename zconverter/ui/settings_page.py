@@ -34,10 +34,11 @@ def _card(title: str, *rows) -> Card:
 
 
 class SettingsPage(QWidget):
-    def __init__(self, settings: Settings, manager: JobManager):
+    def __init__(self, settings: Settings, manager: JobManager, convert_manager: JobManager):
         super().__init__()
         self.settings = settings
         self.manager = manager
+        self.convert_manager = convert_manager
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -109,6 +110,24 @@ class SettingsPage(QWidget):
         root.addWidget(_card(t("Aynı anda indirme"), hbox(self.parallel, None)))
         root.addSpacing(12)
 
+        # converting
+        self.convert_parallel = Segmented(["1", "2", "3", "4"], height=34)
+        self.convert_parallel.set_index(max(0, min(3, settings.convert_parallel - 1)), animate=False, emit=False)
+        self.convert_parallel.changed.connect(self._on_convert_parallel)
+        gpu = Toggle(t("Videoyu ekran kartıyla kodla"), checked=settings.gpu)
+        gpu.toggled.connect(lambda on: self._save("gpu", on))
+        keep = Toggle(t("Asıl dosyanın tarihini koru"), checked=settings.keep_date)
+        keep.toggled.connect(lambda on: self._save("keep_date", on))
+        root.addWidget(_card(
+            t("Dönüştürme"),
+            hbox(label(t("Aynı anda dönüştürme"), "Muted"), 8, self.convert_parallel, None),
+            gpu,
+            label(t("NVIDIA, Intel ve AMD kartlarda çok daha hızlıdır, dosya biraz daha büyük olabilir. Uygun kart "
+                    "yoksa ya da hedef boyut seçiliyse işlemci kullanılır."), "Caption", wrap=True),
+            keep,
+        ))
+        root.addSpacing(12)
+
         # components
         rt = js_runtime()
         js_text = (t("{name} bulundu", name=rt) if rt else
@@ -168,6 +187,14 @@ class SettingsPage(QWidget):
     def _on_firefox(self, on: bool):
         self.settings.cookies_browser = "firefox" if on else ""
         self.settings.save()
+
+    def _save(self, name: str, value):
+        setattr(self.settings, name, value)
+        self.settings.save()
+
+    def _on_convert_parallel(self, index: int):
+        self._save("convert_parallel", index + 1)
+        self.convert_manager.set_parallel(index + 1)
 
     def _on_parallel(self, index: int):
         self.settings.parallel = index + 1

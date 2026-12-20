@@ -5,7 +5,7 @@
 <h1 align="center">zConverter</h1>
 
 <p align="center">
-  Video, müzik ve profil görsellerini tek yerden indir. İndirirken kırp, boyutlandır, dönüştür.<br>
+  Video, müzik ve profil görsellerini tek yerden indir; kendi video, ses ve fotoğraflarını her biçime dönüştür.<br>
   Sade bir Windows uygulaması. Hesap yok, reklam yok, telemetri yok.
 </p>
 
@@ -25,12 +25,35 @@
 - **Görsel kırpma:** bağlantıyı yapıştırınca önizleme gelir; başlangıç ve bitiş karelerini görerek, zaman şeridindeki tutamaklarla (seste dalga formuyla) aralığı seç, kesim noktalarını dinle. Kesim kare hassasiyetinde
 - **Kapak ve etiketler:** MP3 / M4A dosyalarına başlık, sanatçı, albüm ve kapak görseli otomatik eklenir
 - **Oynatma listeleri:** tüm listeyi tek seferde indir
+- **Dönüştürücü:** bilgisayarındaki video, ses ve fotoğrafları başka biçimlere çevir ([ayrıntılar](#dönüştürücü))
 - **Profil görselleri:** YouTube, Instagram, X, Threads, Reddit ve Facebook hesaplarının profil fotoğrafı ve kapak (banner) görseli, en yüksek çözünürlükte
 - **Görsel düzenleme:** piksel cinsinden boyutlandırma (oran kilidiyle), kare / daire / 16:9 kırpma, PNG / JPG / WEBP dönüştürme, kalite ayarı, canlı önizleme
 - **Kuyruk:** aynı anda 1 - 4 indirme, iptal ve tekrar deneme
 - Bağlantıyı pencereye sürükle bırak, ya da tek tıkla panodan yapıştır
 
 <p align="center"><img src="docs/profile.png" width="860" alt="Profil görselleri ekranı"></p>
+
+<a id="dönüştürücü"></a>
+
+## Dönüştürücü
+
+Dosya ya da klasör ekle (veya pencereye sürükle), neye dönüşeceğini seç. Her şey bilgisayarında yapılır, asıl dosyana dokunulmaz.
+
+<p align="center"><img src="docs/convert.png" width="860" alt="Dönüştür ekranı"></p>
+
+| Kaynak | Çıktı |
+|---|---|
+| **Video** | MP4, MKV, WEBM, MOV, AVI, WMV, M4V, FLV, MPG, TS, OGV, 3GP · H.264, H.265, AV1, VP9, VP8, ProRes ve diğerleri |
+| **Video** | aşağıdaki tüm ses biçimleri · GIF, hareketli WEBP / PNG · JPG / PNG / WEBP kareler |
+| **Ses** | MP3, M4A (AAC ya da ALAC), WAV, FLAC, OGG, OPUS, AAC, AIFF, WMA, M4R, AC3, MP2, WV, CAF, AU, AMR |
+| **Görsel** (HEIC ve PSD dahil) | JPG, PNG, WEBP, AVIF, GIF, BMP, TIFF, ICO, ICNS, PDF, JP2, TGA, PPM, PCX, DDS, QOI, MP4 |
+
+- **Video:** kalite ya da MB olarak hedef boyut, çözünürlük, kare hızı, hazır ayarlar (WhatsApp, Discord, e-posta, Reels / TikTok, YouTube), en boy oranı (kırparak, bulanık ya da siyah kenarla), döndürme, aynalama, hız, yavaşça başlama / bitme, renk, filigran, sarsıntı giderme, gürültü azaltma, tarama çizgisi giderme, kayıpsız kopyalama, isteğe bağlı ekran kartı hızlandırması
+- **Ses:** bit hızı, örnekleme, bit derinliği, kanal, ses düzeyi, hız, perde, bas / tiz, yavaşça başlama / bitme, ses eşitleme, gürültü azaltma, sessizlik atma, tersten çalma; etiketler ve kapak korunur
+- **Görsel:** boyut, kalite ya da KB sınırı, kırpma oranı ya da daire, döndürme, aynalama, renk, keskinleştirme, bulanıklık, filigran, meta veri (konum) silme; birden çok görseli tek PDF, TIFF, GIF, WEBP ya da videoda birleştirme; hareketli görseller hareketli kalır
+- Tek bir video ya da seste görsel kırpma, toplu dönüştürme, her dosya türü için ayrı ayar
+
+HDR videolar standart (SDR) renklere çevrilir. Altyazılar ve ikinci ses parçaları aktarılmaz.
 
 ## Platform desteği
 
@@ -92,10 +115,12 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 ```
 zconverter/
-  core/        indirme motoru, Spotify eşleştirme, profil görselleri, medya işleme (arayüzden bağımsız)
+  core/        indirme motoru, dönüştürücü, Spotify eşleştirme, profil görselleri, medya işleme (arayüzden bağımsız)
   ui/          PySide6 arayüzü: tema, bileşenler, sayfalar
-tools/         ikon üretici, ekran görüntüsü aracı
+tools/         ikon üretici, ekran görüntüsü aracı, çeviri ve dönüştürücü denetimi
 ```
+
+Dönüştürücüde değişiklik yaptıysan `python tools/check_convert.py` çalıştır: örnek dosyaları her biçime çevirip sonucu denetler.
 
 ## Yasal
 
@@ -121,6 +146,8 @@ YouTube, Spotify, SoundCloud, Instagram, TikTok, X, Reddit, Threads ve Facebook 
 
 - MP4 / MKV video up to 4K, MP3 / M4A / OPUS / FLAC / WAV audio with tags and cover art
 - Visual trimming: frames at both cut points, filmstrip / waveform timeline, listen to the cuts
+- Converter for your own files: 12 video, 17 audio and 17 image formats (reads HEIC), video to audio / GIF / frames, pictures into one PDF, GIF or video; target file size, presets, resolution, speed, watermark, colours, stabilising, loudness and more. Runs entirely on your computer and never changes the originals
+- Turkish and English interface
 - Profile images at full resolution with resize, square/circle/16:9 crop and PNG/JPG/WEBP export
 - Spotify: no audio is ever downloaded from Spotify (DRM); public track metadata is read and the song is matched on YouTube
 - No accounts, no telemetry, no servers. Never circumvents DRM

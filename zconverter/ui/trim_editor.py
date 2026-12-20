@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QGridLayout, QLineEdit, QPushButton, QSizePolicy, 
 
 from ..core import media, probe
 from ..core.paths import app_dir
-from ..i18n import t
+from ..i18n import t, upper
 from . import icons, theme
 from .jobs import run_async
 from .widgets import Thumb, hbox, label
@@ -175,7 +175,7 @@ class _CutView(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
         self.thumb = Thumb(320, 180)
-        self.title = label(title.upper(), "Section")
+        self.title = label(upper(title), "Section")
         self.time = label("0:00.0", "Time")
         self.listen = QPushButton(" " + t("Dinle"))
         self.listen.setIcon(icons.icon("play", theme.TEXT_2))
